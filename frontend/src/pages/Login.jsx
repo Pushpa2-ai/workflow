@@ -1,34 +1,28 @@
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
 import { useNavigate } from "react-router-dom";
 
 function Login() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
+  const started = useRef(false);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
+  const handleDemoLogin = async () => {
     setError("");
     setLoading(true);
 
     try {
-      const data = await apiRequest("/auth/token/", {
+      const data = await apiRequest("/auth/demo-login/", {
         method: "POST",
-        body: JSON.stringify({
-          username,
-          password,
-        }),
       });
 
       localStorage.setItem("access", data.access);
       localStorage.setItem("refresh", data.refresh);
 
-      navigate("/dashboard");
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       setError(error.message);
     } finally {
@@ -36,56 +30,39 @@ function Login() {
     }
   };
 
+  useEffect(() => {
+    if (started.current) return;
+
+    started.current = true;
+    handleDemoLogin();
+  }, []);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-100">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-xl bg-white p-8 shadow"
-      >
+      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow text-center">
         <h1 className="mb-2 text-3xl font-bold">
           Workflow
         </h1>
 
-        <p className="mb-6 text-gray-500">
-          Sign in to your account
-        </p>
+        {loading ? (
+          <p className="mt-4 text-gray-500">
+            Preparing your demo workspace...
+          </p>
+        ) : (
+          <>
+            <div className="mb-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
+              {error}
+            </div>
 
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
-            {error}
-          </div>
+            <button
+              onClick={handleDemoLogin}
+              className="w-full rounded-lg bg-black p-3 font-semibold text-white"
+            >
+              Retry Demo Access
+            </button>
+          </>
         )}
-
-        <input
-          type="text"
-          placeholder="Username"
-          value={username}
-          onChange={(event) =>
-            setUsername(event.target.value)
-          }
-          className="mb-4 w-full rounded-lg border p-3 outline-none"
-          required
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(event) =>
-            setPassword(event.target.value)
-          }
-          className="mb-6 w-full rounded-lg border p-3 outline-none"
-          required
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-black p-3 font-semibold text-white disabled:opacity-50"
-        >
-          {loading ? "Signing in..." : "Sign in"}
-        </button>
-      </form>
+      </div>
     </main>
   );
 }
